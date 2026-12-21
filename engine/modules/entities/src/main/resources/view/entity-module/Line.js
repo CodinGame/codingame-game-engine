@@ -26,9 +26,9 @@ export default class Line extends Shape {
       changed.x ||
       changed.y) {
       this.graphics.clear()
-      this.graphics.lineStyle(state.lineWidth, state.lineColor, state.lineAlpha)
       this.graphics.moveTo(0, 0)
       this.graphics.lineTo(-this.container.x + state.x2 * globalData.toWorldUnits, -this.container.y + state.y2 * globalData.toWorldUnits)
+      this.graphics.stroke({ width: state.lineWidth, color: state.lineColor, alpha: state.lineAlpha })
     }
   }
 }

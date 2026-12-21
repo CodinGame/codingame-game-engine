@@ -16,7 +16,7 @@ export class BitmapText extends Entity {
       fontFamily: null,
       anchorX: TextureBasedEntity.defaultAnchor(),
       anchorY: TextureBasedEntity.defaultAnchor(),
-      blendMode: PIXI.BLEND_MODES.NORMAL,
+      blendMode: 'normal',
       tint: 0xFFFFFF,
       maxWidth: 0
     })
@@ -31,21 +31,33 @@ export class BitmapText extends Entity {
   updateDisplay (state, changed, globalData) {
     super.updateDisplay(state, changed, globalData)
     if (state.fontFamily !== null) {
-      if (PIXI.BitmapFont.available[state.fontFamily]) {
+      if (PIXI.Cache.has(state.fontFamily + '-bitmap')) {
         if (this.graphics.children.length === 0) {
-          this.displayed = new PIXI.BitmapText('', {
-             fontSize: state.fontSize || 1, 
-             fontName: state.fontFamily
+          this.displayed = new PIXI.BitmapText({
+            text: '',
+            style: {
+              fontSize: state.fontSize || 1,
+              fontFamily: state.fontFamily,
+              align: state.textAlign
+            }
           })
           this.graphics.addChild(this.displayed)
         } else {
-          this.displayed.fontName = state.fontFamily
-          this.displayed.fontSize = state.fontSize || 1
+          if (changed.fontFamily) {
+            this.displayed.style.fontFamily = state.fontFamily
+          }
+          if (changed.fontSize) {
+            this.displayed.style.fontSize = state.fontSize || 1
+          }
         }
         this.displayed.anchor.set(state.anchorX, state.anchorY)
+        const font = PIXI.Cache.get(state.fontFamily + '-bitmap')
+        this.displayed.pivot.y = (1 - state.anchorY) * font.baseLineOffset * (state.fontSize || 1) / font.baseMeasurementFontSize
         this.displayed.blendMode = state.blendMode
         this.displayed.tint = state.tint
-        this.displayed.align = state.textAlign
+        if (changed.textAlign) {
+          this.displayed.style.align = state.textAlign
+        }
 
         if (changed.text || changed.maxWidth || changed.fontSize ||
             changed.fontFamily) {

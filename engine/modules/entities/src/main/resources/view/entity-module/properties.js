@@ -47,6 +47,16 @@ const boolOpts = {
   },
   lerpMethod: noLerp
 }
+const BLEND_MODES = ['normal', 'add', 'multiply', 'screen']
+
+const blendModeOpts = {
+  type: Number,
+  lerpMethod: noLerp,
+  convert (value) {
+    return BLEND_MODES[value]
+  }
+}
+
 const timeOpts = {
   type: Number,
   lerpMethod: timeLerp
@@ -93,7 +103,7 @@ export const PROPERTIES = {
   },
   playing: boolOpts,
   duration: constOpts,
-  blendMode: constOpts,
+  blendMode: blendModeOpts,
 
   loop: boolOpts,
 

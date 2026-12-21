@@ -54,8 +54,7 @@ export class ViewportModule {
       worldWidth: WIDTH,
       worldHeight: HEIGHT,
 
-      interaction: getRenderer().plugins.interaction, // the interaction module is important for wheel to work properly when renderer.view is placed or scaled,
-      divWheel: getRenderer().view,
+      events: getRenderer().events,
       passiveWheel: false,
       stopPropagation: true
     })

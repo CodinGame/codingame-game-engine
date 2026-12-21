@@ -20,8 +20,8 @@ export class RoundedRectangle extends Shape {
 
   initDisplay () {
     super.initDisplay()
-    this.graphics.drawRoundedRect(0, 0, this.defaultState.width, this.defaultState.height, this.defaultState.radius)
-    this.graphics.endFill()
+    this.graphics.roundRect(0, 0, this.defaultState.width, this.defaultState.height, this.defaultState.radius)
+    this.fillAndStroke(this.defaultState)
   }
 
   updateDisplay (state, changed, globalData) {
@@ -34,18 +34,11 @@ export class RoundedRectangle extends Shape {
       changed.height ||
       changed.width) {
       this.graphics.clear()
-      if (state.fillColor !== null) {
-        this.graphics.beginFill(state.fillColor, state.fillAlpha)
-      }
-
-      this.graphics.lineStyle(state.lineWidth, state.lineColor, state.lineAlpha)
-      this.graphics.drawRoundedRect(0, 0,
+      this.graphics.roundRect(0, 0,
         state.width * globalData.toWorldUnits,
         state.height * globalData.toWorldUnits,
         state.radius * globalData.toWorldUnits)
-      if (state.fillColor !== null) {
-        this.graphics.endFill()
-      }
+      this.fillAndStroke(state)
     }
   }
 }

@@ -5,7 +5,7 @@ import { api as entityModule } from '../entity-module/GraphicEntityModule.js'
 
 function getSpriteMouseMoveFunc (entity, tooltip) {
   return function (event) {
-    if (entity.graphics.containsPoint(event.data.global)) {
+    if (entity.graphics.containsPoint(entity.graphics.toLocal(event.global))) {
       tooltip.inside[entity.id] = true
     } else {
       delete tooltip.inside[entity.id]
@@ -49,7 +49,7 @@ function getEntityState (entity, frame) {
 function getMouseMoveFunc (tooltip, container, module) {
   return function (ev) {
     if (tooltip) {
-      var pos = ev.data.getLocalPosition(container)
+      var pos = ev.getLocalPosition(container)
       tooltip.x = pos.x
       tooltip.y = pos.y
 
@@ -147,27 +147,30 @@ export class TooltipModule {
     this.tooltip = this.initTooltip()
     entityModule.entities.forEach(entity => {
       if (this.interactive[entity.id]) {
-        entity.container.interactive = true
+        entity.container.eventMode = 'static'
         if (typeof (entity.graphics && entity.graphics.containsPoint) === 'function') {
-          entity.container.mousemove = getSpriteMouseMoveFunc(entity, this.tooltip)
+          entity.container.on('globalmousemove', getSpriteMouseMoveFunc(entity, this.tooltip))
         } else {
-          entity.container.mouseover = getMouseOverFunc(entity.id, this.tooltip)
-          entity.container.mouseout = getMouseOutFunc(entity.id, this.tooltip)
+          entity.container.on('mouseover', getMouseOverFunc(entity.id, this.tooltip))
+          entity.container.on('mouseout', getMouseOutFunc(entity.id, this.tooltip))
         }
       }
     })
     this.container = container
-    container.interactive = true
-    container.mousemove = getMouseMoveFunc(this.tooltip, container, this)
+    container.eventMode = 'static'
+    container.on('globalmousemove', getMouseMoveFunc(this.tooltip, container, this))
     container.addChild(this.tooltip)
   }
 
   generateText (text, size, color, align) {
-    var textEl = new PIXI.Text(text, {
-      fontSize: Math.round(size / 1.2) + 'px',
-      fontFamily: 'Lato',
-      fontWeight: 'bold',
-      fill: color
+    var textEl = new PIXI.Text({
+      text,
+      style: {
+        fontSize: Math.round(size / 1.2) + 'px',
+        fontFamily: 'Lato',
+        fontWeight: 'bold',
+        fill: color
+      }
     })
 
     textEl.lineHeight = Math.round(size / 1.2)
@@ -185,9 +188,7 @@ export class TooltipModule {
     var background = tooltip.background = new PIXI.Graphics()
     var label = tooltip.label = this.generateText('', 36, 0xFFFFFF, 'left')
 
-    background.beginFill(0x0, 0.7)
-    background.drawRect(0, 0, 200, 185)
-    background.endFill()
+    background.rect(0, 0, 200, 185).fill({ color: 0x0, alpha: 0.7 })
     background.x = -10
     background.y = -10
 

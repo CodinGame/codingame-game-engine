@@ -139,14 +139,21 @@ export class GraphicEntityModule {
       this.reconstructTree()
       this.globalData.mustResetTree = false
     }
+    const removedMasks = new Set()
     for (const entityId in this.globalData.maskUpdates) {
       const entity = this.entities.get(+entityId)
       const maskId = this.globalData.maskUpdates[entityId]
+      if (entity.container.mask) {
+        removedMasks.add(entity.container.mask)
+      }
       if (maskId === -1) {
         entity.container.mask = null
       } else {
         entity.container.mask = this.entities.get(maskId).graphics
       }
+    }
+    if (removedMasks.size > 0) {
+      this.reapplyMasks(removedMasks)
     }
     for (const entity of this.globalData.updatedBuffers) {
       entity.postUpdate()
@@ -155,6 +162,20 @@ export class GraphicEntityModule {
   }
 
   
+  reapplyMasks (removedMasks) {
+    this.entities.forEach(entity => {
+      const mask = entity.container.mask
+      if (removedMasks.has(mask)) {
+        removedMasks.delete(mask)
+        entity.container.mask = null
+        entity.container.mask = mask
+      }
+    })
+    removedMasks.forEach(mask => {
+      mask.renderable = true
+    })
+  }
+
   reconstructTree () {
     this.container.removeChildren()
 

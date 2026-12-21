@@ -4,6 +4,10 @@ The CodinGame SDK is regularly updated and improved. This document lets you know
 
 ## Next Release
 
+### 🎁 Features
+
+- `PIXI.js` updated to v8.4.1.
+
 ### 🛠️ Improvements
 
 - Upgraded the replay player to cg-player 2.0.0 for a smaller download and faster playback.
