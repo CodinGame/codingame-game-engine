@@ -135,11 +135,14 @@ export class EndScreenModule {
   }
   generateText (text, size, align, color, maxWidth = null) {
     var textEl
-    textEl = new PIXI.Text(text, {
-      fontSize: Math.round(size / 1.2) + 'px',
-      fontFamily: 'Lato',
-      fontWeight: 'bold',
-      fill: color
+    textEl = new PIXI.Text({
+      text,
+      style: {
+        fontSize: Math.round(size / 1.2) + 'px',
+        fontFamily: 'Lato',
+        fontWeight: 'bold',
+        fill: color
+      }
     })
     textEl.lineHeight = Math.round(size / 1.2)
     if (align === 'right') {
@@ -162,18 +165,16 @@ export class EndScreenModule {
     avatarContainer.x = 0
 
     var backgroundAvatar = new PIXI.Graphics()
-    backgroundAvatar.beginFill(0xffffff)
     backgroundAvatar.alpha = 0.1
-    backgroundAvatar.drawRect(0, 0, 240, 120)
+    backgroundAvatar.rect(0, 0, 240, 120).fill({ color: 0xffffff })
     avatarContainer.addChild(backgroundAvatar)
 
     var avatarBorder = new PIXI.Graphics()
-    avatarBorder.lineStyle(1, 0xffffff)
     avatarBorder.alpha = 0.5
-    avatarBorder.drawRect(0, 0, 120, 120)
+    avatarBorder.rect(0, 0, 120, 120).stroke({ width: 1, color: 0xffffff })
     avatarContainer.addChild(avatarBorder)
 
-    var avatar = new PIXI.Sprite(finisher.player.avatar)
+    var avatar = new PIXI.Sprite(finisher.player.avatar ?? PIXI.Texture.EMPTY)
     avatar.width = avatar.height = 120
 
     var rank = this.generateText(finisher.rank.toString(), 76, 'center', finisher.player.color)
@@ -223,15 +224,13 @@ export class EndScreenModule {
     var layer = new PIXI.Container()
 
     var background = new PIXI.Graphics()
-    background.beginFill(0, 0.85)
-    background.drawRect(0, 0, WIDTH, HEIGHT)
-    background.endFill()
+    background.rect(0, 0, WIDTH, HEIGHT).fill({ color: 0, alpha: 0.85 })
 
     layer.backgroundRanking = background
 
     let sprite = this.spriteName
     var titleRanking
-    if (PIXI.utils.TextureCache[sprite]) {
+    if (PIXI.Cache.has(sprite)) {
       titleRanking = PIXI.Sprite.from(sprite)
     } else {
       ErrorLog.push(new MissingImageError(sprite))

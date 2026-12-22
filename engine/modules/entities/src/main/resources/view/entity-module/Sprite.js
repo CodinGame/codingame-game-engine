@@ -1,4 +1,5 @@
 import { SpriteBasedEntity } from './SpriteBasedEntity.js'
+import { getTexture } from '../core/rendering.js'
 
 /* global PIXI */
 
@@ -8,7 +9,7 @@ export class Sprite extends SpriteBasedEntity {
     if (this.defaultState.image === null) {
       this.graphics = new PIXI.Sprite(PIXI.Texture.EMPTY)
     } else {
-      this.graphics = PIXI.Sprite.from(this.defaultState.image)
+      this.graphics = new PIXI.Sprite(getTexture(this.defaultState.image))
     }
   }
 }

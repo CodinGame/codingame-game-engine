@@ -1,6 +1,7 @@
 import { TextureBasedEntity } from './TextureBasedEntity.js'
 import { ErrorLog } from '../core/ErrorLog.js'
 import { MissingImageError } from './errors/MissingImageError.js'
+import { getTexture } from '../core/rendering.js'
 
 /* global PIXI */
 
@@ -21,11 +22,16 @@ export class SpriteBasedEntity extends TextureBasedEntity {
     if (changed.image) {
       try {
         if (state.image !== null) {
-          this.graphics.texture = PIXI.Texture.from(state.image)
+          this.graphics.texture = getTexture(state.image)
         } else {
           this.graphics.texture = PIXI.Texture.EMPTY
         }
-        this.graphics.texture.baseTexture.scaleMode = PIXI.SCALE_MODES[state.scaleMode]
+        const source = this.graphics.texture.source
+        const scaleMode = state.scaleMode.toLowerCase()
+        if (source.scaleMode !== scaleMode) {
+          source.scaleMode = scaleMode
+          source.style.update()
+        }
       } catch (error) {
         if (!this.missingTextures[state.image]) {
           this.missingTextures[state.image] = true

@@ -1,7 +1,5 @@
 import { Entity } from './Entity.js'
 
-/* global PIXI */
-
 export class TextureBasedEntity extends Entity {
   static defaultAnchor () {
     return 0
@@ -12,7 +10,7 @@ export class TextureBasedEntity extends Entity {
     Object.assign(this.defaultState, {
       anchorX: TextureBasedEntity.defaultAnchor(),
       anchorY: TextureBasedEntity.defaultAnchor(),
-      blendMode: PIXI.BLEND_MODES.NORMAL,
+      blendMode: 'normal',
       tint: 0xFFFFFF
     })
   }

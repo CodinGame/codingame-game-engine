@@ -15,8 +15,8 @@ export class Rectangle extends Shape {
 
   initDisplay () {
     super.initDisplay()
-    this.graphics.drawRect(0, 0, this.defaultState.width, this.defaultState.height)
-    this.graphics.endFill()
+    this.graphics.rect(0, 0, this.defaultState.width, this.defaultState.height)
+    this.fillAndStroke(this.defaultState)
   }
 
   updateDisplay (state, changed, globalData) {
@@ -28,15 +28,8 @@ export class Rectangle extends Shape {
       changed.lineAlpha ||
       changed.fillColor) {
       this.graphics.clear()
-      if (state.fillColor !== null) {
-        this.graphics.beginFill(state.fillColor, state.fillAlpha)
-      }
-
-      this.graphics.lineStyle(state.lineWidth, state.lineColor, state.lineAlpha)
-      this.graphics.drawRect(0, 0, state.width * globalData.toWorldUnits, state.height * globalData.toWorldUnits)
-      if (state.fillColor !== null) {
-        this.graphics.endFill()
-      }
+      this.graphics.rect(0, 0, state.width * globalData.toWorldUnits, state.height * globalData.toWorldUnits)
+      this.fillAndStroke(state)
     }
   }
 }

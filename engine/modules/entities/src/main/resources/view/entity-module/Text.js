@@ -22,11 +22,14 @@ export class Text extends TextureBasedEntity {
   initDisplay () {
     super.initDisplay()
 
-    this.graphics = new PIXI.Text(this.defaultState.text, {
-      align: this.defaultState.textAlign,
-      fontSize: this.defaultState.fontSize + 'px',
-      fontFamily: this.defaultState.fontFamily,
-      fill: this.defaultState.fillColor
+    this.graphics = new PIXI.Text({
+      text: this.defaultState.text,
+      style: {
+        align: this.defaultState.textAlign,
+        fontSize: this.defaultState.fontSize + 'px',
+        fontFamily: this.defaultState.fontFamily,
+        fill: this.defaultState.fillColor
+      }
     })
   }
 
@@ -34,8 +37,9 @@ export class Text extends TextureBasedEntity {
     super.updateDisplay(state, changed, globalData)
 
     this.graphics.style.align = state.textAlign
-    this.graphics.style.stroke = state.strokeColor
-    this.graphics.style.strokeThickness = state.strokeThickness
+    if (changed.strokeColor || changed.strokeThickness) {
+      this.graphics.style.stroke = { color: state.strokeColor, width: state.strokeThickness }
+    }
     this.graphics.style.fill = state.fillColor
     this.graphics.style.fontSize = state.fontSize || 1
     this.graphics.style.fontFamily = state.fontFamily

@@ -184,7 +184,7 @@ function getMouseOutFunc(id, module) {
  */
 function getMouseClickFunc(id, module) {
     return function (ev) {
-        const mouseEvent = ev.data.originalEvent
+        const mouseEvent = ev.nativeEvent
         if (mouseEvent instanceof MouseEvent && InteractiveDisplayModule.enable_display_on_click) {
             if (mouseEvent.button === 0 && module.currentFrame.registered[id][0] !== HOVER_ONLY) {
                 if (module.clicked_entities.includes(id)) {
@@ -211,7 +211,7 @@ function getMouseClickFunc(id, module) {
  */
 function getResetOnClickFunc(module) {
     return function (ev) {
-        const mouseEvent = ev.data.originalEvent
+        const mouseEvent = ev.nativeEvent
         if (mouseEvent instanceof MouseEvent) {
             if (mouseEvent.altKey) {
                 for (let permanent_id of module.clicked_entities) {
@@ -337,22 +337,22 @@ export class InteractiveDisplayModule {
         entityModule.entities.forEach(entity => {
             if (this.interactive[entity.id]) {
                 // container is the pixi object which is displayed to represent the entity
-                entity.container.interactive = true
-                entity.container.mouseover = getMouseOverFunc(entity.id, this)
-                entity.container.mouseout = getMouseOutFunc(entity.id, this)
-                entity.container.click = getMouseClickFunc(entity.id, this)
+                entity.container.eventMode = 'static'
+                entity.container.on('mouseenter', getMouseOverFunc(entity.id, this))
+                entity.container.on('mouseleave', getMouseOutFunc(entity.id, this))
+                entity.container.on('click', getMouseClickFunc(entity.id, this))
             }
         })
         this.container = container
-        container.interactive = true
-        container.mousemove = getMouseMoveFunc(this)
+        container.eventMode = 'static'
+        container.on('globalmousemove', getMouseMoveFunc(this))
         if (InteractiveDisplayModule.enable_display_on_click) {
             // Container containing all the displayed entities.
             const entityContainer = entityModule.container
             // WARNING : this may somehow conflict with other custom modules by introducing unexpected behavior
-            entityContainer.interactive = true
+            entityContainer.eventMode = 'static'
             // getResetOnClick will be triggered everytime the user click on the player
-            entityContainer.click = getResetOnClickFunc(this)
+            entityContainer.on('click', getResetOnClickFunc(this))
         }
     }
 

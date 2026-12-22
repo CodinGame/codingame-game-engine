@@ -2,7 +2,11 @@
 
 The CodinGame SDK is regularly updated and improved. This document lets you know what changed in the latest releases.
 
-## Next Release
+## 5.0.0
+
+### 🎁 Features
+
+- `PIXI.js` updated to v8.4.1.
 
 ### 🛠️ Improvements
 

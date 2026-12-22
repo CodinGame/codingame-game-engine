@@ -2,6 +2,7 @@ import { TextureBasedEntity } from './TextureBasedEntity.js'
 import { ErrorLog } from '../core/ErrorLog.js'
 import { MissingImageError } from './errors/MissingImageError.js'
 import { unlerp, unlerpUnclamped } from '../core/utils.js'
+import { getTexture } from '../core/rendering.js'
 
 /* global PIXI */
 
@@ -61,7 +62,7 @@ export class SpriteAnimation extends TextureBasedEntity {
         const image = state.loop ? images[animationIndex % images.length] : (images[animationIndex] || images[images.length - 1])
 
         try {
-          this.graphics.texture = PIXI.Texture.from(image)
+          this.graphics.texture = getTexture(image)
         } catch (error) {
           ErrorLog.push(new MissingImageError(image, error))
         }

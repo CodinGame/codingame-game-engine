@@ -31,17 +31,20 @@ export class Shape extends Entity {
       lineColor: Shape.defaultLineColor(),
       fillAlpha: Shape.defaultFillAlpha(),
       lineAlpha: Shape.defaultLineAlpha(),
-      blendMode: PIXI.BLEND_MODES.NORMAL
+      blendMode: 'normal'
     })
   }
 
   initDisplay () {
     super.initDisplay()
     this.graphics = new PIXI.Graphics()
-    this.graphics.lineStyle(this.defaultState.lineWidth, this.defaultState.lineColor, this.defaultState.lineAlpha)
-    if (this.defaultState.fillColor !== null) {
-      this.graphics.beginFill(this.defaultState.fillColor, this.defaultState.fillAlpha)
+  }
+
+  fillAndStroke (state, lineAlpha = state.lineAlpha) {
+    if (state.fillColor !== null) {
+      this.graphics.fill({ color: state.fillColor, alpha: state.fillAlpha })
     }
+    this.graphics.stroke({ width: state.lineWidth, color: state.lineColor, alpha: lineAlpha })
   }
 
   updateDisplay (state, changed, globalData) {

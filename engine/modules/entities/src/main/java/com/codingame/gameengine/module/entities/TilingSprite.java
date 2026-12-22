@@ -4,7 +4,7 @@ package com.codingame.gameengine.module.entities;
  * A TilingSprite is a graphical entity which displays a tiling image. That image must be loaded into the viewer's texture cache, which you can
  * configure by adding files to the <code>assets</code> folder of your game's project.
  * 
- * @see <a href="https://pixijs.download/v6.0.2/docs/PIXI.TilingSprite.html">PIXI TilingSprite</a>
+ * @see <a href="https://pixijs.download/v8.4.1/docs/scene.TilingSprite.html">PIXI TilingSprite</a>
  */
 public class TilingSprite extends SpriteBasedEntity<TilingSprite> {
 

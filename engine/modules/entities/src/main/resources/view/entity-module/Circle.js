@@ -12,10 +12,8 @@ export class Circle extends Shape {
 
   initDisplay () {
     super.initDisplay()
-    this.graphics.drawCircle(0, 0, this.defaultState.radius)
-    if (this.defaultState.fillColor !== null) {
-      this.graphics.endFill()
-    }
+    this.graphics.circle(0, 0, this.defaultState.radius)
+    this.fillAndStroke(this.defaultState)
   }
 
   updateDisplay (state, changed, globalData) {
@@ -28,15 +26,8 @@ export class Circle extends Shape {
       changed.fillAlpha ||
       changed.lineAlpha) {
       this.graphics.clear()
-
-      if (state.fillColor !== null) {
-        this.graphics.beginFill(state.fillColor, state.fillAlpha)
-      }
-      this.graphics.lineStyle(state.lineWidth, state.lineColor)
-      this.graphics.drawCircle(0, 0, state.radius * globalData.toWorldUnits)
-      if (state.fillColor !== null) {
-        this.graphics.endFill()
-      }
+      this.graphics.circle(0, 0, state.radius * globalData.toWorldUnits)
+      this.fillAndStroke(state, 1)
     }
   }
 }

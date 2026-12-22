@@ -2,6 +2,7 @@ import { PROPERTIES } from './properties.js'
 import { EntityFactory } from './EntityFactory.js'
 import * as transitions from '../core/transitions.js'
 import { assets } from '../assets.js'
+import { setCachedTexture, resolveUrl } from '../core/rendering.js'
 
 /* global PIXI */
 
@@ -78,54 +79,71 @@ export class CreateCommands {
   }
 }
 
+const spriteSheetSplits = new Map()
+
 export class LoadCommand {
   constructor ([assetName, sourceImage, imageWidth, imageHeight, origRow, origCol, imageCount, imagesPerRow], globalData) {
-    this.loader = new PIXI.Loader()
+    this.key = JSON.stringify([assetName, sourceImage, imageWidth, imageHeight, origRow, origCol, imageCount, imagesPerRow])
+    this.assetName = assetName
+    this.sourceImage = sourceImage
+    this.imageWidth = imageWidth
+    this.imageHeight = imageHeight
+    this.origRow = origRow
+    this.origCol = origCol
+    this.imageCount = imageCount
+    this.imagesPerRow = imagesPerRow
+  }
 
-    if (imageWidth === '0') {
-      imageWidth = PIXI.utils.TextureCache[sourceImage].width
-    }
-    if (imageHeight === '0') {
-      imageHeight = PIXI.utils.TextureCache[sourceImage].height
-    }
-
-    const _imagesPerRow = imagesPerRow > 0 ? imagesPerRow : imageCount
-    const data = {
-      frames: {},
-      meta: {
-        image: (assets.baseUrl ? assets.baseUrl : '') + assets.images[sourceImage]
-      }
-    }
-    for (let i = 0; i < imageCount; i++) {
-      const frameName = imageCount > 1 ? (assetName + i) : assetName
-      data.frames[frameName] = {
-        frame: {
-          x: imageWidth * origCol + (i % _imagesPerRow) * imageWidth,
-          y: imageHeight * origRow + Math.floor(i / _imagesPerRow) * imageHeight,
-          w: imageWidth,
-          h: imageHeight
-        },
-        sourceSize: {
-          w: imageWidth,
-          h: imageHeight
-        },
-        rotated: false,
-        trimmed: false
-      }
-    }
-    const dataString = 'data:text/json;charset=UTF-8,' + JSON.stringify(data)
-    if (!PIXI.utils.TextureCache[dataString + '_image']) {
-      this.loader.add(dataString, { crossOrigin: true })
-    }
+  frameName (index) {
+    return this.imageCount > 1 ? (this.assetName + index) : this.assetName
   }
 
   apply () {
-    if (Object.keys(this.loader.resources).length > 0) {
-      return new Promise((resolve) => {
-        this.loader.load()
-        this.loader.onComplete.add(resolve)
-      })
+    const split = spriteSheetSplits.get(this.assetName)
+    if (split && split.key === this.key) {
+      return split.promise
     }
+    const newSplit = { key: this.key }
+    newSplit.promise = this.generate().then(textures => {
+      if (spriteSheetSplits.get(this.assetName) === newSplit) {
+        for (const frameName in textures) {
+          setCachedTexture(frameName, textures[frameName])
+        }
+      }
+      newSplit.promise = null
+    }).catch(error => console.warn(error))
+    spriteSheetSplits.set(this.assetName, newSplit)
+    return newSplit.promise
+  }
+
+  generate () {
+    return PIXI.Assets.load(resolveUrl(assets.baseUrl, assets.images[this.sourceImage])).then(texture => {
+      const imageWidth = this.imageWidth === '0' ? texture.width : +this.imageWidth
+      const imageHeight = this.imageHeight === '0' ? texture.height : +this.imageHeight
+      const _imagesPerRow = this.imagesPerRow > 0 ? this.imagesPerRow : this.imageCount
+      const data = {
+        frames: {},
+        meta: {}
+      }
+      for (let i = 0; i < this.imageCount; i++) {
+        data.frames[this.frameName(i)] = {
+          frame: {
+            x: imageWidth * this.origCol + (i % _imagesPerRow) * imageWidth,
+            y: imageHeight * this.origRow + Math.floor(i / _imagesPerRow) * imageHeight,
+            w: imageWidth,
+            h: imageHeight
+          },
+          sourceSize: {
+            w: imageWidth,
+            h: imageHeight
+          },
+          rotated: false,
+          trimmed: false
+        }
+      }
+      const spritesheet = new PIXI.Spritesheet(texture, data)
+      return spritesheet.parse()
+    })
   }
 }
 

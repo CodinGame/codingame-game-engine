@@ -15,7 +15,7 @@ export class TilingSprite extends SpriteBasedEntity {
 
   initDisplay () {
     super.initDisplay()
-    this.graphics = new PIXI.TilingSprite(PIXI.Texture.EMPTY)
+    this.graphics = new PIXI.TilingSprite({ texture: PIXI.Texture.EMPTY, width: 100, height: 100 })
   }
 
   updateDisplay (state, changed, globalData) {

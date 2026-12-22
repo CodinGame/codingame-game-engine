@@ -21,12 +21,12 @@ export class BufferedGroup extends ContainerBasedEntity {
       if (this.gameTexture == null || this.gameTexture.width < positiveWidth || this.gameTexture.height < positiveHeight) {
         const width = Math.min(Math.max(positiveWidth, 512), 4096)
         const height = Math.min(Math.max(positiveHeight, 512), 4096)
-        this.gameTexture = PIXI.RenderTexture.create(width, height)
+        this.gameTexture = PIXI.RenderTexture.create({ width, height })
         flagForDestructionOnReinit(this.gameTexture)
         this.graphics.texture = this.gameTexture
       }
 
-      getRenderer().render(this.buffer, this.gameTexture)
+      getRenderer().render({ container: this.buffer, target: this.gameTexture })
       this.needsRender = false
     }
   }

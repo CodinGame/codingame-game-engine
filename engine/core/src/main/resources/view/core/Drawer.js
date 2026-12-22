@@ -4,13 +4,12 @@ import { unlerp, fitAspectRatio } from './utils.js'
 import { WIDTH, HEIGHT, BASE_FRAME_DURATION } from './constants.js'
 import { ErrorLog } from './ErrorLog.js'
 import { demo as defaultDemo } from '../demo.js'
-import { setRenderer, destroyFlagged } from './rendering.js'
+import { setRenderer, destroyFlagged, getTexture, loadAssets, setCachedTexture, removeCachedTexture, resolveUrl } from './rendering.js'
 import { ModuleError } from './ModuleError.js'
 /* global PIXI requestAnimationFrame $ */
 
 export class Drawer {
   constructor (customDemo) {
-    PIXI.settings.STRICT_TEXTURE_CACHE = true
     this.toDestroy = []
     this.stepByStepAnimateSpeed = config.stepByStepAnimateSpeed || null
 
@@ -40,7 +39,7 @@ export class Drawer {
 
   static get requirements () {
     return {
-      PIXI: 'PIXI6'
+      PIXI: 'PIXI8'
     }
   }
 
@@ -111,7 +110,7 @@ export class Drawer {
 
   destroy () {
     if (this.alreadyLoaded) {
-      this.renderer.destroy()
+      this.rendererReady.then(() => this.renderer.destroy())
       this.endCallback = null
     }
     this.destroyed = true
@@ -139,7 +138,6 @@ export class Drawer {
     return Object.assign({
       baseUrl: '',
       images: {},
-      spines: {},
       sprites: [],
       fonts: [],
       others: []
@@ -163,12 +161,15 @@ export class Drawer {
     scope.canvasWidth = canvasWidth
     scope.canvasHeight = canvasHeight
 
-    scope.loaderProgress = new PIXI.Text('100', {
-      fontSize: (canvasHeight * 0.117) || 30,
-      fontFamily: 'Lato',
-      fontWeight: '900',
-      fill: 'white',
-      align: 'center'
+    scope.loaderProgress = new PIXI.Text({
+      text: '100',
+      style: {
+        fontSize: (canvasHeight * 0.117) || 30,
+        fontFamily: 'Lato',
+        fontWeight: '900',
+        fill: 'white',
+        align: 'center'
+      }
     })
 
     scope.loaderProgress.anchor.y = 1
@@ -195,13 +196,11 @@ export class Drawer {
 
     scope.progressBar.clear()
 
-    scope.progressBar.beginFill(0x0, 1)
-    scope.progressBar.drawRect(0, 0, scope.canvasWidth * scope.realProgress + 1, scope.canvasHeight)
-    scope.progressBar.endFill()
-
-    scope.progressBar.beginFill(0x3f4446, 1)
-    scope.progressBar.drawRect(scope.canvasWidth * scope.realProgress, 0, scope.canvasWidth, scope.canvasHeight)
-    scope.progressBar.endFill()
+    scope.progressBar
+      .rect(0, 0, scope.canvasWidth * scope.realProgress + 1, scope.canvasHeight)
+      .fill({ color: 0x0, alpha: 1 })
+      .rect(scope.canvasWidth * scope.realProgress, 0, scope.canvasWidth, scope.canvasHeight)
+      .fill({ color: 0x3f4446, alpha: 1 })
     return true
   }
 
@@ -215,7 +214,7 @@ export class Drawer {
     if (this.demo) {
       if (this.demo.logo) {
         try {
-          const logo = PIXI.Sprite.from(this.demo.logo)
+          const logo = new PIXI.Sprite(getTexture(this.demo.logo))
           logo.position.set(Drawer.WIDTH / 2, Drawer.HEIGHT / 2)
           logo.anchor.set(0.5)
           logo.baseScale = fitAspectRatio(logo.texture.width, logo.texture.height, 2 * Drawer.WIDTH / 3, Drawer.HEIGHT / 2, 0)
@@ -234,9 +233,9 @@ export class Drawer {
 
       var darkness = new PIXI.Graphics()
       if (!scope.missingLogo) {
-        darkness.beginFill(0, this.demo.overlayAlpha || 0)
-        darkness.drawRect(0, 0, Drawer.WIDTH + 20, Drawer.HEIGHT + 20)
-        darkness.endFill()
+        darkness
+          .rect(0, 0, Drawer.WIDTH + 20, Drawer.HEIGHT + 20)
+          .fill({ color: 0, alpha: this.demo.overlayAlpha || 0 })
         darkness.x -= 10
         darkness.y -= 10
       }
@@ -747,15 +746,15 @@ export class Drawer {
   initFrames (frames, agents) {
     if (this.playerInfo) {
       this.playerInfo.forEach(function (playerInfo) {
-        if (playerInfo.avatar) {
-          playerInfo.avatar.destroy(true)
-        }
+        removeCachedTexture('$' + playerInfo.index)
       })
     }
 
     var drawer = this
+    var request = {}
+    this.framesRequest = request
 
-    var loader = new PIXI.Loader(window.location.origin)
+    var avatars = []
     this.playerInfo = agents.map(function (agent, index) {
       var agentData = {
         name: agent.name || 'Anonymous',
@@ -768,32 +767,28 @@ export class Drawer {
       }
 
       if (agent.avatar != null) {
-        loader.add('avatar' + index, agent.avatar, { loadType: 2, crossOrigin: true }, function (event) {
-          agentData.avatar = event.texture
-          PIXI.Texture.addToCache(event.texture, '$' + agentData.index)
+        avatars.push({
+          asset: avatarAsset(agent.avatar),
+          onLoad: function (texture) {
+            agentData.avatar = texture
+            if (drawer.framesRequest === request) {
+              setCachedTexture('$' + agentData.index, texture)
+            }
+          }
         })
       }
       return agentData
     })
     this.loading = true
 
-    let completed = false
-    const onComplete = function () {
+    Promise.all([loadAssets(avatars, () => {}), this.rendererReady]).then(function () {
+      if (drawer.framesRequest !== request) {
+        return
+      }
       drawer._initFrames(agents.length, frames)
       drawer.loading = false
       drawer.reinit(false)
-      completed = true
-    }
-
-    loader.onComplete.add(onComplete)
-    loader.onError.add(function (e) {
-      console.warn(e)
-      // The loader won't complete now, let's just go ahead and see what happens
-      if (!completed) {
-        onComplete()
-      }
     })
-    loader.load()
   }
 
   update (currentFrame, progress, speed) {
@@ -823,7 +818,6 @@ export class Drawer {
   }
 
   init (canvas, width, height, colors, oversampling, endCallback, location) {
-    var key
     window.PIXI = Drawer.PIXI || window.PIXI
     this.oversampling = oversampling || 1
 
@@ -851,7 +845,6 @@ export class Drawer {
     this.asyncRenderingTime = 0
     this.destroyed = false
     this.asynchronousStep = null
-    var self = this
     this.initWidth = width | 0
     this.initHeight = height | 0
     this.endCallback = endCallback || this.endCallback
@@ -865,85 +858,65 @@ export class Drawer {
       this.loaded = 0
       // Engine instanciation
       this.container = new PIXI.Container()
-      var resources = this.getResources()
-      this.renderer = this.createRenderer(this.initWidth, this.initHeight, canvas)
-      setRenderer(this.renderer)
-      var loader = new PIXI.Loader(resources.baseUrl)
-      for (key in resources.images) {
-        loader.add(key, resources.images[key], { crossOrigin: true })
-      }
-      var i
-      for (i = 0; i < resources.sprites.length; ++i) {
-        loader.add(resources.sprites[i], { crossOrigin: true })
-      }
-      for (i = 0; i < resources.fonts.length; ++i) {
-        loader.add(resources.fonts[i], { crossOrigin: true })
-      }
-      for (key in resources.spines) {
-        loader.add(key, resources.spines[key], { crossOrigin: true })
-      }
-      for (i = 0; i < resources.others.length; ++i) {
-        loader.add(resources.others[i], { crossOrigin: true })
-      }
-
-      if (this.demo) {
-        this.demo.agents.forEach(agent => {
-          loader.add('avatar' + agent.index, agent.avatar, { loadType: 2, crossOrigin: true }, function (event) {
-            agent.avatarTexture = event.texture
-            PIXI.Texture.addToCache(event.texture, '$' + agent.index)
-          })
-        })
-      }
-
-      self.scope = {}
-
-      const onStart = function (loader, resource) {
-        requestAnimationFrame(self.animate.bind(self))
-        self.initPreload(self.scope, self.container, self.loaded = 0, self.initWidth, self.initHeight)
-      }
-      loader.onStart.add(onStart)
-      loader.onProgress.add(function (loader, resource) {
-        if (loader.progress < 100) {
-          self.preload(self.scope, self.container, self.loaded = loader.progress / 100, self.initWidth, self.initHeight, resource)
-        }
+      this.rendererReady = this.createRenderer(this.initWidth, this.initHeight, canvas).then(renderer => {
+        this.renderer = renderer
+        setRenderer(renderer)
+        this.loadResources()
       })
-
-      const onComplete = function () {
-        var key
-        for (key in resources.spines) {
-          if (resources.spines.hasOwnProperty(key)) {
-            PIXI.AnimCache[key] = PIXI.AnimCache[resources.baseUrl + resources.spines[key]]
-          }
-        }
-        self.loaded = 1
-        self.reinit(true)
-        self.changed = true
-      }
-
-      loader.onComplete.add(onComplete)
-      loader.onError.add(function (e) {
-        console.warn(e)
-      })
-
-      // PIXI bug workaround: if there is nothing to load, don't even try.
-      if (Object.keys(loader.resources).length) {
-        loader.load()
-      } else {
-        onStart()
-        onComplete()
-      }
     } else {
-      this.changed = true
-      this.renderer.resize(this.initWidth, this.initHeight)
-      this.reinit(true)
+      this.rendererReady.then(() => {
+        this.changed = true
+        this.renderer.resize(this.initWidth, this.initHeight)
+        this.reinit(true)
+      })
     }
+  }
+
+  loadResources () {
+    var self = this
+    var key
+    var resources = this.getResources()
+    var toLoad = []
+    for (key in resources.images) {
+      toLoad.push({ asset: { alias: key, src: resolveUrl(resources.baseUrl, resources.images[key]) } })
+    }
+    for (const url of [...resources.sprites, ...resources.fonts, ...resources.others]) {
+      toLoad.push({ asset: resolveUrl(resources.baseUrl, url) })
+    }
+
+    if (this.demo) {
+      this.demo.agents.forEach(agent => {
+        toLoad.push({
+          asset: avatarAsset(agent.avatar),
+          onLoad: function (texture) {
+            agent.avatarTexture = texture
+            setCachedTexture('$' + agent.index, texture)
+          }
+        })
+      })
+    }
+
+    self.scope = {}
+
+    requestAnimationFrame(self.animate.bind(self))
+    self.initPreload(self.scope, self.container, self.loaded = 0, self.initWidth, self.initHeight)
+
+    loadAssets(toLoad, function (progress) {
+      if (progress < 1) {
+        self.preload(self.scope, self.container, self.loaded = progress, self.initWidth, self.initHeight)
+      }
+    }).then(function () {
+      self.loaded = 1
+      self.reinit(true)
+      self.changed = true
+    })
   }
 
   createRenderer (width, height, canvas) {
     return PIXI.autoDetectRenderer({
-      width, 
+      width,
       height,
-      view: canvas,
+      canvas,
       clearBeforeRender: true,
       preserveDrawingBuffer: false
     })
@@ -951,5 +924,12 @@ export class Drawer {
 
   isReady () {
     return this.loaded >= 1
+  }
+}
+
+function avatarAsset (url) {
+  return {
+    src: new URL(url, window.location.origin).href,
+    loadParser: 'loadTextures'
   }
 }
