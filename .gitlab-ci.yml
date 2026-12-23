@@ -14,13 +14,13 @@ build_and_deploy:
     VERSION:
     AUTO_RELEASE_NOTES:
     MAVEN_OPTS: "-Xms4096M -Xmx4096M -XX:MaxMetaspaceSize=1024M"
+    # Read by maven-gpg-plugin to unlock the signing key
+    MAVEN_GPG_PASSPHRASE: $GPG_PASSPHRASE
   script: |
     set -ex  # fail on 1st error
 
-    gpg --import "$PUBLIC_KEYS_FILE"
-    gpg --import "$PRIVATE_KEYS_FILE"
-    cat "$TRUST_SETTINGS_FILE"
-    gpg --import-ownertrust "$TRUST_SETTINGS_FILE"
+    # printenv instead of echo because of the "set -x" trace.
+    printenv MAVEN_GPG_PRIVATE_KEY_B64 | base64 -d | gpg --batch --import
 
     rm -rf docs
     find . -type f -name pom.xml | xargs sed -i "s/master\\-SNAPSHOT/$VERSION/g"
