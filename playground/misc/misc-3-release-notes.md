@@ -2,6 +2,12 @@
 
 The CodinGame SDK is regularly updated and improved. This document lets you know what changed in the latest releases.
 
+## Next Release
+
+### 🛠️ Improvements
+
+- The artifacts on Maven Central are now signed with a new GPG key: `7172DE597E2AA90D248E3C8395F1F6ACD8D87456`. If you verify signatures, trust this key for the releases to come. It replaces `3A3FA988F962BD647202F635EF7230940A331C1D`.
+
 ## 5.0.0
 
 ### 🎁 Features

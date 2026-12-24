@@ -187,13 +187,6 @@ under the License.
    |-->
   <profiles>
 
-    <profile>
-      <id>ossrh</id>
-      <properties>
-        <gpg.executable>gpg</gpg.executable>
-        <gpg.passphrase>CodinGame rocks since 2012!</gpg.passphrase>
-      </properties>
-    </profile>
 <!-- profile
      | Specifies a set of introductions to the build process, to be activated using one or more of the
      | mechanisms described above. For inheritance purposes, and to activate profiles via <activatedProfiles/>
